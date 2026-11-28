@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign — 手語／唇語 ⇄ 中文，即時翻譯</title>
+<meta name="description" content="Sign：讓聽障者與聽人即時溝通的網頁。手語、唇語轉中文，中文語音轉文字。影像不上傳。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235b5bf0'/%3E%3Cpath d='M8 11a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4h-4l-4 3v-3a4 4 0 0 1-2-3.5z' fill='white'/%3E%3Ccircle cx='23' cy='21' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">跳到主要內容</a>
+<div class="bg" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="Sign">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d6df7"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+      <rect width="40" height="40" rx="12" fill="url(#g1)"/>
+      <path d="M9 14a5 5 0 0 1 5-5h9a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5h-5l-5 4v-4a5 5 0 0 1-4-4.9z" fill="#fff"/>
+      <circle cx="28" cy="27.5" r="5.5" fill="#ff7a59" stroke="#fff" stroke-width="2"/>
+    </svg>
+    <span class="word">Sign<small data-i18n="brand.sub">手語 ⇄ 中文</small></span>
+  </a>
+
+  <nav class="nav" role="tablist" data-i18n-attr="aria-label:nav.aria">
+    <button role="tab" id="tab-talk" aria-controls="v-talk" data-view="talk" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span data-i18n="nav.talk">溝通</span></button>
+    <button role="tab" id="tab-learn" aria-controls="v-learn" data-view="learn" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><span data-i18n="nav.learn">教學</span></button>
+    <button role="tab" id="tab-words" aria-controls="v-words" data-view="words" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span data-i18n="nav.words">詞庫</span></button>
+  </nav>
+
+  <details class="menu" id="menu">
+    <summary data-i18n-attr="aria-label:menu.title" aria-label="顯示與語言"><span aria-hidden="true">Aa</span></summary>
+    <div class="menuBody">
+      <div class="mrow"><span data-i18n="menu.lang">語言</span>
+        <div class="seg2"><button data-lang="zh" aria-pressed="true">中文</button><button data-lang="en" aria-pressed="false">EN</button></div></div>
+      <div class="mrow"><span data-i18n="menu.size">文字大小</span>
+        <div class="seg2"><button data-size="0.9" aria-label="A−">A−</button><button data-size="1" aria-label="A">A</button><button data-size="1.25" aria-label="A+">A+</button><button data-size="1.5" aria-label="A++">A++</button></div></div>
+      <label class="mrow"><span data-i18n="menu.contrast">高對比模式</span><input type="checkbox" id="chkContrast"></label>
+    </div>
+  </details>
+</header>
+
+<main id="main" class="layout" tabindex="-1">
+  <!-- 左：鏡頭（固定） -->
+  <section class="cam">
+    <div class="seg" role="group" data-i18n-attr="aria-label:mode.aria">
+      <button id="tabSign" aria-pressed="true" data-i18n="mode.sign">🤟 手語</button>
+      <button id="tabLip" aria-pressed="false" data-i18n="mode.lip">👄 唇語</button>
+    </div>
+    <div class="stage">
+      <video id="video" playsinline muted aria-hidden="true"></video>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div id="status" class="chip" role="status">尚未開啟</div>
+      <div id="startCard" class="startCard">
+        <div class="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+        <h2 data-i18n="start.title">讓聽與不聽，沒有距離</h2>
+        <p data-i18n-html="start.privacy"></p>
+        <button id="btnStart" class="big primary" data-i18n="start.btn">開啟鏡頭</button>
+        <p id="startMsg" class="err" role="alert"></p>
+      </div>
+    </div>
+    <p id="hint" class="hint"></p>
+    <button id="btnHold" class="hold" hidden data-i18n="hold.btn"></button>
+  </section>
+
+  <!-- 右：功能 -->
+  <section class="side">
+
+    <!-- 溝通 -->
+    <div class="view" id="v-talk" role="tabpanel" aria-labelledby="tab-talk">
+      <div id="log" class="log" aria-live="polite">
+        <div id="empty" class="empty">
+          <p><b data-i18n="empty.title">怎麼用</b></p>
+          <ol>
+            <li data-i18n="empty.1"></li>
+            <li data-i18n-html="empty.2"></li>
+            <li data-i18n-html="empty.3"></li>
+          </ol>
+          <p class="hint" data-i18n="empty.note"></p>
+        </div>
+      </div>
+
+      <div class="composer">
+        <button id="btnMic" class="mic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg><span id="micText">聽人說話</span></button>
+        <p id="micNote" class="hint" hidden data-i18n="mic.unsupported"></p>
+        <form id="textForm" class="textRow">
+          <input id="textIn" data-i18n-attr="placeholder:text.ph;aria-label:text.aria" autocomplete="off">
+          <button class="primary" data-i18n="text.send">送出</button>
+        </form>
+      </div>
+
+      <details class="more">
+        <summary data-i18n="demo.title">手語示範</summary>
+        <canvas id="demo" width="240" height="180" role="img" aria-label="demo"></canvas>
+        <p id="demoLabel" class="hint" data-i18n="demo.hint"></p>
+      </details>
+      <details class="more">
+        <summary data-i18n="set.title">設定</summary>
+        <label class="line"><input type="checkbox" id="chkSpeak" checked> <span data-i18n="set.speak">辨識結果用語音朗讀</span></label>
+        <label class="line"><span data-i18n="set.thresh">辨識寬鬆度</span>
+          <span class="range"><small data-i18n="set.strict">嚴格</small><input type="range" id="thresh" min="1" max="100" value="50"><small data-i18n="set.loose">寬鬆</small></span>
+        </label>
+        <p id="distInfo" class="hint"></p>
+      </details>
+    </div>
+
+    <!-- 教學 -->
+    <div class="view" id="v-learn" role="tabpanel" aria-labelledby="tab-learn" hidden>
+      <div id="learnIntro" class="card">
+        <h2 data-i18n="learn.title">教它常用詞</h2>
+        <p id="learnP"></p>
+        <ul class="tips">
+          <li data-i18n-html="learn.t1"></li>
+          <li data-i18n-html="learn.t2"></li>
+          <li data-i18n-html="learn.t3"></li>
+        </ul>
+        <button id="btnGuide" class="big primary" data-i18n="learn.start">▶ 開始教學</button>
+      </div>
+
+      <div id="guideBox" class="card" hidden>
+        <div class="bar" aria-hidden="true"><i id="guideBar"></i></div>
+        <div id="guideProg" class="hint"></div>
+        <div id="guideWord" class="guideWord"></div>
+        <div id="guideEn" class="guideEn"></div>
+        <div id="guideDots" class="dots" aria-hidden="true"></div>
+        <p id="guideAct" class="guideAct" role="status"></p>
+        <div class="refs">
+          <b data-i18n="guide.see">看台灣手語怎麼比：</b>
+          <div id="lkRef" class="refRow"></div>
+          <div class="refRow">
+            <a id="lkDict" target="_blank" rel="noopener" data-i18n="guide.dict"></a>
+            <a id="lkYt" target="_blank" rel="noopener" data-i18n="guide.yt"></a>
+          </div>
+        </div>
+        <div class="btnRow">
+          <button id="gPrev" data-i18n="guide.prev">← 上一個</button>
+          <button id="gSkip" data-i18n="guide.skip">跳過 →</button>
+          <button id="gStop" data-i18n="guide.stop">結束</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 詞庫 -->
+    <div class="view" id="v-words" role="tabpanel" aria-labelledby="tab-words" hidden>
+      <div class="card">
+        <h2 data-i18n="words.add">加入自己的詞</h2>
+        <form id="trainForm" class="textRow">
+          <input id="label" data-i18n-attr="placeholder:words.ph;aria-label:words.add" required>
+          <button class="primary" data-i18n="words.rec">錄一次</button>
+        </form>
+        <p id="trainStatus" class="hint" data-i18n="words.help"></p>
+      </div>
+      <div class="card">
+        <h2 data-i18n="words.builtin">內建詞庫</h2>
+        <p id="packInfo" class="hint"></p>
+        <ul id="packClips" class="clips"></ul>
+      </div>
+      <div class="card">
+        <h2 data-i18n="words.mine">我教過的詞</h2>
+        <ul id="clips" class="clips"></ul>
+        <div class="btnRow">
+          <button id="btnExport" data-i18n="words.export">⬇ 匯出備份</button>
+          <label class="file"><span data-i18n="words.import">⬆ 匯入</span> <input type="file" id="fileImport" accept=".json"></label>
+        </div>
+        <p class="hint" data-i18n="words.note"></p>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<footer class="foot">
+  <p data-i18n-html="foot.limit"></p>
+  <p data-i18n-html="foot.privacy"></p>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p style="padding:20px">Sign 需要啟用 JavaScript。 / Sign requires JavaScript.</p></noscript>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
