@@ -6,6 +6,7 @@
 <title>Sign — 手語／唇語 ⇄ 中文，即時翻譯</title>
 <meta name="description" content="Sign：讓聽障者與聽人即時溝通的網頁。手語、唇語轉中文，中文語音轉文字。影像不上傳。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235b5bf0'/%3E%3Cpath d='M8 11a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4h-4l-4 3v-3a4 4 0 0 1-2-3.5z' fill='white'/%3E%3Ccircle cx='23' cy='21' r='4' fill='%23ff7a59'/%3E%3C/svg%3E">
+<script>try{var p=JSON.parse(localStorage.getItem("sign.prefs.v1")||"{}");document.documentElement.dataset.theme=p.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,10 +16,8 @@
 <header class="top">
   <a class="brand" href="./" aria-label="Sign">
     <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
-      <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d6df7"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
-      <rect width="40" height="40" rx="12" fill="url(#g1)"/>
-      <path d="M9 14a5 5 0 0 1 5-5h9a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5h-5l-5 4v-4a5 5 0 0 1-4-4.9z" fill="#fff"/>
-      <circle cx="28" cy="27.5" r="5.5" fill="#ff7a59" stroke="#fff" stroke-width="2"/>
+      <path d="M8 13a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-7l-6 5v-5a5 5 0 0 1-4-4.9z"/>
+      <circle cx="30" cy="29" r="6" opacity=".45"/>
     </svg>
     <span class="word">Sign<small data-i18n="brand.sub">手語 ⇄ 中文</small></span>
   </a>
@@ -29,6 +28,9 @@
     <button role="tab" id="tab-words" aria-controls="v-words" data-view="words" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span data-i18n="nav.words">詞庫</span></button>
   </nav>
 
+  <div class="tools">
+  <button class="pill" id="btnLang" type="button" aria-label="Language">EN</button>
+  <button class="pill" id="btnTheme" type="button" data-i18n-attr="aria-label:tool.theme" aria-label="切換深淺色"></button>
   <details class="menu" id="menu">
     <summary data-i18n-attr="aria-label:menu.title" aria-label="顯示與語言"><span aria-hidden="true">Aa</span></summary>
     <div class="menuBody">
@@ -39,6 +41,7 @@
       <label class="mrow"><span data-i18n="menu.contrast">高對比模式</span><input type="checkbox" id="chkContrast"></label>
     </div>
   </details>
+  </div>
 </header>
 
 <main id="main" class="layout" tabindex="-1">
