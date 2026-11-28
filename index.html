@@ -50,6 +50,7 @@
     <div class="seg" role="group" data-i18n-attr="aria-label:mode.aria">
       <button id="tabSign" aria-pressed="true" data-i18n="mode.sign">🤟 手語</button>
       <button id="tabLip" aria-pressed="false" data-i18n="mode.lip">👄 唇語</button>
+      <button id="tabPre" aria-pressed="false" data-i18n="mode.pre">🧠 內建模型</button>
     </div>
     <div class="stage">
       <video id="video" playsinline muted aria-hidden="true"></video>
@@ -64,6 +65,7 @@
       </div>
     </div>
     <p id="hint" class="hint"></p>
+    <ul id="preWords" class="clips mini" hidden></ul>
     <button id="btnHold" class="hold" hidden data-i18n="hold.btn"></button>
   </section>
 
@@ -176,6 +178,7 @@
 <footer class="foot">
   <p data-i18n-html="foot.limit"></p>
   <p data-i18n-html="foot.privacy"></p>
+  <p data-i18n-html="foot.credit"></p>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <noscript><p style="padding:20px">Sign 需要啟用 JavaScript。 / Sign requires JavaScript.</p></noscript>

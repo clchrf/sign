@@ -1,3 +1,4 @@
 tsl_proto/
 .claude/
 __pycache__/
+*.docx

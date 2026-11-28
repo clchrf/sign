@@ -1,4 +1,5 @@
 import { DICT } from "./i18n.js";
+import { Pretrained } from "./tsl25.js";
 
 // MediaPipe 在按下「開啟鏡頭」時才載入，介面不用等網路
 let MP;
@@ -52,7 +53,7 @@ function applyPrefs() {
 function refreshDynamic() {
   applyStatic(); applyPrefs();
   setStatus(...S.status);
-  $("#hint").textContent = t(S.mode === "sign" ? "hint.sign" : "hint.lip");
+  $("#hint").textContent = t("hint." + S.mode);
   $("#micText").textContent = t(rec ? "mic.on" : "mic.idle");
   $("#learnP").innerHTML = t("learn.p", { n: COMMON.length });
   $("#distInfo").textContent = S.lastDist ? S.lastDist() : t("set.dist.none");
@@ -146,6 +147,38 @@ function finishSegment(seqFeat, rawSeq, type) {
 /* ---------- 鏡頭 / 模型 ---------- */
 const video = $("#video"), canvas = $("#overlay"), ctx = canvas.getContext("2d");
 let du;
+const HAND_C = HAND_CONN;
+const pre = new Pretrained({
+  handConn: HAND_C,
+  onWord: w => fromDeaf(w, t("msg.pre")),
+  onStatus: (k, p) => { if (S.mode === "pre") { if (p) setStatus(k, p); else setStatusOnce(k); } },
+  onDraw(res, poseConn, handConn) {
+    if (S.mode !== "pre") return;
+    const W = canvas.width, H = canvas.height; ctx.clearRect(0, 0, W, H);
+    const line = (pts, conn, color) => {
+      if (!pts) return; ctx.strokeStyle = color; ctx.lineWidth = 3;
+      for (const [a, b] of conn) { if (!pts[a] || !pts[b]) continue; ctx.beginPath(); ctx.moveTo((1 - pts[a].x) * W, pts[a].y * H); ctx.lineTo((1 - pts[b].x) * W, pts[b].y * H); ctx.stroke(); }
+    };
+    line(res.poseLandmarks, poseConn, "#5AA9FF"); line(res.leftHandLandmarks, handConn, "#FFC178"); line(res.rightHandLandmarks, handConn, "#2DD4A7");
+  },
+});
+function preTick() {
+  if (!pre.ready) {
+    if (!pre.loading) {
+      setStatusOnce("status.preLoading");
+      pre.load().then(() => { if (S.mode === "pre") { pre.start(); setStatus("pre.ready"); } })
+        .catch(e => { toast(t("toast.preFail", { msg: e.message })); setMode("sign"); });
+    }
+    return;
+  }
+  if (!S.preBusy) { S.preBusy = true; pre.send(video).catch(() => {}).finally(() => S.preBusy = false); }
+}
+let PRE_LABELS = [];
+fetch("vendor/tsl25/model/labels.json").then(r => r.json()).then(l => { PRE_LABELS = Object.values(l); renderPreWords(); }).catch(() => {});
+function renderPreWords() {
+  const ul = $("#preWords"); ul.hidden = S.mode !== "pre"; ul.innerHTML = "";
+  for (const w of PRE_LABELS) { const li = document.createElement("li"); li.textContent = w; ul.append(li); }
+}
 function setStatus(k, p = {}) { S.status = [k, p]; $("#status").textContent = t(k, p); }
 async function start() {
   const msg = $("#startMsg"); msg.textContent = "";
@@ -177,8 +210,9 @@ async function start() {
 function loop() {
   if (!S.running) return;
   const now = performance.now();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (S.mode === "sign") {
+  if (S.mode !== "pre") ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (S.mode === "pre") preTick();
+  else if (S.mode === "sign") {
     const r = S.hand.detectForVideo(video, now);
     const hands = r.landmarks || [];
     hands.forEach(h => { du.drawConnectors(h, MP.HandLandmarker.HAND_CONNECTIONS, { color: "#22d3ee", lineWidth: 3 }); du.drawLandmarks(h, { color: "#f43f5e", radius: 3 }); });
@@ -222,18 +256,24 @@ addEventListener("keyup", e => { if (e.code === "Space" && e.target !== hb) hold
 /* ---------- 模式 / 設定 ---------- */
 function setMode(m) {
   if (S.guide) guideStop();
+  if (S.mode === "pre" && m !== "pre") { pre.stop(); ctx.clearRect(0, 0, canvas.width, canvas.height); }
   S.mode = m; S.seg = []; S.raw = []; S.holding = false; S.arming = false;
   $("#tabSign").setAttribute("aria-pressed", m === "sign"); $("#tabLip").setAttribute("aria-pressed", m === "lip");
+  $("#tabPre").setAttribute("aria-pressed", m === "pre");
   hb.hidden = m !== "lip";
-  $("#hint").textContent = t(m === "sign" ? "hint.sign" : "hint.lip");
-  $("#thresh").value = m === "sign" ? S.thresh.sign * 100 : S.thresh.lip * 500;
+  $("#hint").textContent = t("hint." + m);
+  if (m === "pre") { pre.start(); if (S.running && pre.ready) setStatus("pre.ready"); }
+  else if (S.running) setStatus("status.ready");
+  if (m !== "pre") $("#thresh").value = m === "sign" ? S.thresh.sign * 100 : S.thresh.lip * 500;
+  renderPreWords();
   renderClips(); renderPack();
 }
-$("#tabSign").onclick = () => setMode("sign"); $("#tabLip").onclick = () => setMode("lip");
-$("#thresh").oninput = e => { const v = +e.target.value; S.thresh[S.mode] = S.mode === "sign" ? v / 100 : v / 500; };
+$("#tabSign").onclick = () => setMode("sign"); $("#tabLip").onclick = () => setMode("lip"); $("#tabPre").onclick = () => setMode("pre");
+$("#thresh").oninput = e => { if (S.mode === "pre") return; const v = +e.target.value; S.thresh[S.mode] = S.mode === "sign" ? v / 100 : v / 500; };
 $("#btnStart").onclick = start;
 $("#trainForm").onsubmit = e => {
   e.preventDefault(); if (!S.running) return toast(t("toast.needcam"));
+  if (S.mode === "pre") return toast(t("toast.noTrainPre"));
   S.arming = true; S.seg = []; S.raw = [];
   $("#trainStatus").textContent = t(S.mode === "sign" ? "words.armSign" : "words.armLip");
 };
@@ -326,16 +366,17 @@ function chips(ul, list, deletable) {
       const x = document.createElement("button"); x.textContent = "✕"; x.setAttribute("aria-label", t("words.del", { w: g.label }));
       x.onclick = () => {
         if (!confirm(t("words.delConfirm", { w: g.label, n: g.n }))) return;
-        S.clips = S.clips.filter(k => !(k.label === g.label && k.type === S.mode)); save(); renderClips();
+        S.clips = S.clips.filter(k => !(k.label === g.label && k.type === listType())); save(); renderClips();
       };
       li.append(x);
     }
     ul.append(li);
   }
 }
-const renderClips = () => chips($("#clips"), S.clips.filter(c => c.type === S.mode), true);
+const listType = () => S.mode === "lip" ? "lip" : "sign";
+const renderClips = () => chips($("#clips"), S.clips.filter(c => c.type === listType()), true);
 function renderPack() {
-  const list = S.pack.filter(c => c.type === S.mode), n = group(list).length;
+  const list = S.pack.filter(c => c.type === listType()), n = group(list).length;
   $("#packInfo").textContent = t(n ? "words.builtin.n" : "words.builtin.none", { n });
   chips($("#packClips"), list, false);
   if (!n) $("#packClips").innerHTML = "";
